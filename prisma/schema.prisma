@@ -8,15 +8,87 @@ datasource db {
 }
 
 model User {
-  id    Int     @id @default(autoincrement())
-  email String  @unique
-  name  String?
+  id                Int     @id @default(autoincrement())
+  email             String  @unique
+  name              String
+  password          String
+  isVerified        Boolean @default(false)
+  verificationToken String
+
   posts Post[]
+  likes Like[]
 }
+
 model Post {
   id        Int     @id @default(autoincrement())
   title     String
   published Boolean @default(false)
-  author    User?   @relation(fields: [authorId], references: [id])
-  authorId  Int?
+
+  authorId Int
+  author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  likes Like[]
 }
+
+model Like {
+  id       Int  @id @default(autoincrement())
+  authorId Int
+  author   User @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  postId   Int
+  post     Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([authorId, postId])
+}
+
+// get request body  -> check the user in db -> hash the password ->
+// create random verficatoin crypto.randomBytes() ->  store in db with -> 
+
+// isVerified: false and verification token: verfiedTokenString 
+
+// backend sends the email (token) sendVerificationEmail(), link (http://yourapp.com/verify-email?token=abc123xyz...) -> Nodemailer ->  
+
+//  Backend responds to Frontend { "message": "Registered! Check your email to verify." }
+
+/**
+ * rontend /verify-email page loads
+ * Your React VerifyEmail page:
+ * Reads the token from the URL using useSearchParams()
+ * Immediately makes a GET request to your backend:
+ * GET /api/auth/verify-email?token=abc123xyz...
+ */
+
+// backend verifies the token -> db to get the token -> isVerfied: true, verificationToken:null  -> success message send
+
+// after the success responde -> frontend direct to naviage("/home") after 2 sec
+
+// login -> request the data -> db calling -> email exist -> chcek isVerfied:true -> hash password matches 
+
+// JWT token -> 
+/**
+ * const token = jwt.sign(
+ * { userId: user._id },   // payload — who is this token for
+ * process.env.JWT_SECRET, // secret key — only your server knows this
+ * { expiresIn: '7d' }     // token expires in 7 days
+ * )
+ */
+// Backend sends in cookie -> 
+/**
+ * res.cookie('authToken', token, {
+ * httpOnly: true,  // JS in browser CANNOT read this → safe from XSS attacks
+ * secure: true,    // only sent over HTTPS in production
+ * sameSite: 'lax', // protects against CSRF attacks
+ * maxAge: 7 days
+ * })
+ */
+
+// middleware -> read authToken from cookie -> jwt.verify(toke, secret)
+// Valid?  → attach userId to request → proceed to route handler
+// Invalid? → return 401 Unauthorized
+
+// fronted recieve success and redirect -> Frontend stores the user info in state/context and redirects to /home.
+
+// Auth State -> Your React app checks if the user is logged in (from context/state). If not → redirect to
+
+// When the frontend calls a protected backend endpoint (e.g. GET /api/user/profile), the browser automatically includes the authToken cookie in the request headers. You don't have to do anything manually.
+
+// 
